@@ -134,18 +134,16 @@ fn send_code(tx: &Sender<String>, code: &str) {
 }
 
 fn main() {
-    let mut file = File::open("identity.pfx").expect("Failed to open identity.pfx");
-    let mut identity_bytes = vec![];
-    file.read_to_end(&mut identity_bytes)
-        .expect("Failed to read identity.pfx");
+    let cert_pem = std::fs::read("certificate.crt").expect("Failed to read certificate file");
+    let key_pem = std::fs::read("private.key").expect("Failed to read private.key");
 
-    let identity =
-        Identity::from_pkcs12(&identity_bytes, "password123").expect("Failed to parse PKCS#12");
+    let identity = Identity::from_pkcs8(&cert_pem, &key_pem)
+        .expect("Failed to parse PEM certificate and PKCS#8 private key");
     let acceptor = Arc::new(TlsAcceptor::new(identity).expect("Failed to build TlsAcceptor"));
 
     let listener = TcpListener::bind("0.0.0.0:3500").unwrap();
     let clients: Clients = Arc::new(Mutex::new(HashMap::new()));
-    println!("TLS Server listening on 127.0.0.1:3500...");
+    println!("TLS Server listening on Port 3500...");
 
     for stream in listener.incoming() {
         let Ok(tcp_stream) = stream else { continue };
